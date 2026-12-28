@@ -1,0 +1,13 @@
+# Runs SlotRush on your laptop: docker compose up --build
+services:
+  api:
+    build: .
+    # --reload restarts the server whenever you save a file.
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      # Only this laptop can open the app, not other devices on the Wi-Fi.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Shares your folders with the container, so edits need no rebuild.
+      - ./app:/code/app
+      - ./tests:/code/tests
