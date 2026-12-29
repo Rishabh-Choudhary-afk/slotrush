@@ -7,9 +7,11 @@ WORKDIR /code
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+COPY alembic.ini .
+COPY migrations ./migrations
 COPY app ./app
 COPY tests ./tests
 
-# 0.0.0.0 accepts connections from outside the container. With the default,
-# 127.0.0.1, the browser on your laptop could not reach the app.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Updates the tables, then starts the server. 0.0.0.0 accepts connections from
+# outside the container. A hosting service can choose the port by setting PORT.
+CMD alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}

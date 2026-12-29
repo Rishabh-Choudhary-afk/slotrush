@@ -1,13 +1,36 @@
 # Runs SlotRush on your laptop: docker compose up --build
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: slotrush
+      POSTGRES_PASSWORD: slotrush # Only for this laptop. The online one is secret.
+    volumes:
+      # Keeps the data when the container is removed.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U slotrush
+      interval: 2s
+      retries: 15
+
   api:
     build: .
     # --reload restarts the server whenever you save a file.
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    environment:
+      # user:password@host/database. The host is the name of the service above.
+      DATABASE_URL: postgresql+psycopg://slotrush:slotrush@db/slotrush
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       # Only this laptop can open the app, not other devices on the Wi-Fi.
       - "127.0.0.1:8000:8000"
     volumes:
       # Shares your folders with the container, so edits need no rebuild.
       - ./app:/code/app
+      - ./migrations:/code/migrations
       - ./tests:/code/tests
+
+volumes:
+  db-data:
