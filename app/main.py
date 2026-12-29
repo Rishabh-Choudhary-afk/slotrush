@@ -7,3 +7,8 @@ from app.routers import slots
 app = FastAPI(title="SlotRush")
 
 app.include_router(slots.router)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}    # Key-value pair -> dictionary
